@@ -9,6 +9,7 @@ enum NeovimBootstrap {
 
     private static var cachedContext: PreparedContext?
     private static let scriptFileName = "stickies-render-markdown-bootstrap.vim"
+    private static let forceRewriteKey = "StickiesForceBootstrap"
 
     static func prepare() -> PreparedContext? {
         if let cachedContext {
@@ -55,19 +56,27 @@ enum NeovimBootstrap {
             create: true
         )
         let scriptURL = cachesDirectory.appendingPathComponent(scriptFileName, isDirectory: false)
+        let shouldRewrite = UserDefaults.standard.bool(forKey: forceRewriteKey)
 
         if FileManager.default.fileExists(atPath: scriptURL.path) {
-            return scriptURL
+            if shouldRewrite {
+                try? FileManager.default.removeItem(at: scriptURL)
+            } else {
+                return scriptURL
+            }
         }
 
         try NeovimBootstrapScript.contents.write(to: scriptURL, atomically: true, encoding: .utf8)
+        if shouldRewrite {
+            UserDefaults.standard.removeObject(forKey: forceRewriteKey)
+        }
         return scriptURL
     }
 }
 
 private enum NeovimBootstrapScript {
     static let contents = """
-lua <<'STICKIES_RENDER_BOOTSTRAP'
+lua <<STICKIES_RENDER_BOOTSTRAP
 local plugin_path = vim.env.STICKIES_RENDER_MARKDOWN_PLUGIN
 if not plugin_path or plugin_path == '' then
   vim.api.nvim_err_writeln('[StickiesVim] Missing render-markdown plugin path')

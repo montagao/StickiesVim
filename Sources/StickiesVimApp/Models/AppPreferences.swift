@@ -61,13 +61,7 @@ final class AppPreferences: ObservableObject {
 
     func backupFileURL(for note: Note) -> URL? {
         guard let folder = resolvedBackupFolderURL() else { return nil }
-        let sanitizedTitle = Self.sanitizeFileComponent(note.title)
-        let filename: String
-        if sanitizedTitle.isEmpty {
-            filename = note.uuid.uuidString + ".md"
-        } else {
-            filename = sanitizedTitle + ".md"
-        }
+        let filename = Self.backupFilename(for: note)
         return folder.appendingPathComponent(filename, isDirectory: false)
     }
 
@@ -241,6 +235,18 @@ final class AppPreferences: ObservableObject {
         }
         let collapsed = String(mapped).replacingOccurrences(of: " +", with: " ", options: .regularExpression)
         return collapsed.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "_")
+    }
+
+    private static func backupFilename(for note: Note) -> String {
+        let sanitizedTitle = sanitizeFileComponent(note.title)
+        let base: String
+        if sanitizedTitle.isEmpty {
+            base = "Note"
+        } else {
+            base = sanitizedTitle
+        }
+        let suffix = note.uuid.uuidString.prefix(8)
+        return "\(base)-\(suffix).md"
     }
 
     private static func ensureDirectoryExists(_ url: URL) throws {
