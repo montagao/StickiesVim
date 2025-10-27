@@ -1,0 +1,8 @@
+.DS_Store
+/.build
+/Packages
+/*.xcodeproj
+xcuserdata/
+
+Sources/NvimView/Resources/runtime
+Sources/NvimView/Resources/NvimServer
